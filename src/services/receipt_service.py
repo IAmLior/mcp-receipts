@@ -2,8 +2,8 @@
 import logging
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional
-from uuid import uuid4
+from typing import List, Optional
+from uuid import UUID, uuid4
 
 from src.domain import Receipt
 from src.repositories import ReceiptRepository
@@ -97,3 +97,76 @@ class ReceiptService:
         )
 
         return receipt
+
+    def get_by_id(self, receipt_id: UUID) -> Receipt:
+        """
+        Retrieve a receipt by its ID.
+
+        Args:
+            receipt_id: UUID of the receipt
+
+        Returns:
+            Receipt entity
+
+        Raises:
+            NotFoundError: If receipt is not found
+            StorageError: If retrieval operation fails
+        """
+        self._logger.debug(f"Retrieving receipt by ID: {receipt_id}")
+        receipt = self._repository.get_by_id(receipt_id)
+        self._logger.info(f"Retrieved receipt {receipt.serial_number}")
+        return receipt
+
+    def get_by_serial(self, serial_number: str) -> Receipt:
+        """
+        Retrieve a receipt by its serial number.
+
+        Args:
+            serial_number: Serial number of the receipt
+
+        Returns:
+            Receipt entity
+
+        Raises:
+            NotFoundError: If receipt is not found
+            StorageError: If retrieval operation fails
+        """
+        self._logger.debug(f"Retrieving receipt by serial: {serial_number}")
+        receipt = self._repository.get_by_serial(serial_number)
+        self._logger.info(f"Retrieved receipt {receipt.serial_number}")
+        return receipt
+
+    def search(
+        self,
+        payer_name: Optional[str] = None,
+        payee_name: Optional[str] = None,
+        start_date: Optional[datetime] = None,
+        end_date: Optional[datetime] = None,
+    ) -> List[Receipt]:
+        """
+        Search receipts with optional filters.
+
+        Args:
+            payer_name: Filter by payer name (exact match)
+            payee_name: Filter by payee name (exact match)
+            start_date: Filter by created_at >= start_date
+            end_date: Filter by created_at <= end_date
+
+        Returns:
+            List of matching receipts (may be empty)
+
+        Raises:
+            StorageError: If search operation fails
+        """
+        self._logger.debug(
+            f"Searching receipts with filters: payer={payer_name}, "
+            f"payee={payee_name}, start_date={start_date}, end_date={end_date}"
+        )
+        receipts = self._repository.list(
+            payer_name=payer_name,
+            payee_name=payee_name,
+            start_date=start_date,
+            end_date=end_date,
+        )
+        self._logger.info(f"Found {len(receipts)} receipts")
+        return receipts

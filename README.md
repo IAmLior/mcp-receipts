@@ -1,6 +1,6 @@
-# Receipt Management System - Steps 1, 2 & 3
+# Receipt Management System - Steps 1-4
 
-A modular, well-tested backend for receipt management with VAT calculation, serial number generation, SQLite persistence, and **full MCP (Model Context Protocol) server** with Tools, Resources, and Prompts.
+A modular, well-tested backend for receipt management with VAT calculation, serial number generation, SQLite persistence, and **full MCP (Model Context Protocol) server** with Tools, Resources, Prompts, and **multiple transport layers**.
 
 ## Features
 
@@ -23,7 +23,7 @@ A modular, well-tested backend for receipt management with VAT calculation, seri
 - ✅ **Stdio Transport**: JSON-RPC over stdin/stdout
 - ✅ **Full Test Coverage**: Unit and integration tests
 
-### Step 3: Complete MCP Support (NEW!)
+### Step 3: Complete MCP Support
 - ✅ **All Three MCP Primitives**: Tools, Resources, and Prompts
 - ✅ **Additional Tools**: receipt.update_description, receipt.delete (6 tools total)
 - ✅ **Static Resources**: receipts://schema (receipt JSON schema)
@@ -31,6 +31,16 @@ A modular, well-tested backend for receipt management with VAT calculation, seri
 - ✅ **LLM Prompts**: 3 prompt templates for assistant guidance
 - ✅ **Read-Only Resources**: Resources never modify state
 - ✅ **Clean Separation**: resources.py, prompts.py, extended tools.py
+
+### Step 4: Transport Layer (NEW!)
+- ✅ **Transport Abstraction**: Protocol-based transport interface
+- ✅ **HTTP Transport**: FastAPI-based REST API with full MCP support
+- ✅ **STDIO Transport**: Original JSON-RPC over stdin/stdout
+- ✅ **Test Transport**: In-memory transport for testing
+- ✅ **Transport Independence**: MCP core has zero knowledge of transport layer
+- ✅ **Swappability**: Change transport without touching business logic
+- ✅ **Health Endpoints**: HTTP health check and monitoring
+- ✅ **Complete Test Coverage**: Transport-specific and integration tests
 
 ## Architecture
 
@@ -42,29 +52,37 @@ src/
 ├── services/        # Business logic (ReceiptService, VATCalculator)
 ├── repositories/    # Data access layer (ReceiptRepository interface & SQLite impl)
 ├── db/              # Database utilities (connection, serial generator, schema)
-└── mcp/             # MCP server layer (Step 2 & 3)
-    ├── server.py         # MCP server with tool/resource/prompt routing
-    ├── tools.py          # 6 tool schema definitions (Step 2 + 3)
+├── mcp_core/        # Transport-agnostic MCP dispatcher (NEW in Step 4)
+│   └── dispatcher.py     # Request routing, tool/resource/prompt handling
+├── transport/       # Transport layer implementations (NEW in Step 4)
+│   ├── base.py          # Transport protocol definition
+│   ├── http_fastapi.py  # HTTP transport with FastAPI
+│   ├── stdio_transport.py # STDIO JSON-RPC transport
+│   └── test_transport.py  # In-memory test transport
+└── mcp/             # MCP components (from Steps 2 & 3)
+    ├── tools.py          # 6 tool schema definitions
     ├── handlers.py       # Tool handler implementations
-    ├── resources.py      # Resource manager (static + dynamic) (NEW in Step 3)
-    ├── prompts.py        # Prompt templates for LLM guidance (NEW in Step 3)
+    ├── resources.py      # Resource manager (static + dynamic)
+    ├── prompts.py        # Prompt templates for LLM guidance
     └── error_mapper.py   # Exception to MCP error mapping
 
-tests/               # Unit tests for all components (112 tests)
-mcp_server.py        # Main entry point for MCP server
+tests/               # Unit tests for all components (145 tests)
+app.py               # HTTP server entry point (NEW in Step 4)
+mcp_server.py        # STDIO server entry point (updated for Step 4)
 ```
 
 ### MCP Layer Design Principles
 
-The MCP layer (`src/mcp/`) follows these strict principles:
+The MCP layer (`src/mcp/` and `src/mcp_core/`) follows these strict principles:
 
 1. **Thin Layer**: No business logic - all calls delegate to ReceiptService
 2. **No Knowledge of Domain Details**: MCP layer doesn't know SQL, VAT rates, or serial generation
-3. **Error Mapping**: Converts domain exceptions to MCP-friendly error codes
-4. **JSON Serialization**: Converts Receipt entities to JSON-serializable dictionaries
-5. **Schema Validation**: Defines clear input/output schemas for all tools
-6. **Read-Only Resources**: Resources provide data access without state modification
-7. **Prompt Guidance**: Prompts help LLMs extract parameters and format responses
+3. **Transport Independence**: Core dispatcher has zero knowledge of HTTP, STDIO, or any transport
+4. **Error Mapping**: Converts domain exceptions to MCP-friendly error codes
+5. **JSON Serialization**: Converts Receipt entities to JSON-serializable dictionaries
+6. **Schema Validation**: Defines clear input/output schemas for all tools
+7. **Read-Only Resources**: Resources provide data access without state modification
+8. **Prompt Guidance**: Prompts help LLMs extract parameters and format responses
 
 ## Requirements
 
@@ -92,14 +110,20 @@ VAT_RATE=0.17
 
 # Log level (defaults to INFO)
 LOG_LEVEL=INFO
+
+# HTTP server configuration (Step 4)
+HTTP_HOST=127.0.0.1
+HTTP_PORT=8000
 ```
 
 **Configuration defaults (used if not set in environment):**
 - `DB_URL`: `sqlite:///receipts.db`
 - `VAT_RATE`: `0.17` (17%)
 - `LOG_LEVEL`: `INFO`
+- `HTTP_HOST`: `127.0.0.1`
+- `HTTP_PORT`: `8000`
 
-## Running the Demo
+## Running the Application
 
 ### Option 1: Core Backend Demo (Step 1)
 
@@ -131,9 +155,40 @@ Receipt 1 Created:
 ...
 ```
 
-### Option 2: MCP Server (Steps 2 & 3)
+### Option 2: HTTP Server (NEW in Step 4)
 
-Start the MCP server to expose receipt management via Model Context Protocol with **Tools, Resources, and Prompts**:
+Start the HTTP server to expose MCP via REST API:
+
+```powershell
+python app.py
+```
+
+The server will start on `http://127.0.0.1:8000` by default.
+
+**Quick Test:**
+```bash
+# Health check
+curl http://localhost:8000/health
+
+# Create receipt
+curl -X POST http://localhost:8000/tools/call \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "receipt.create",
+    "arguments": {
+      "payer_name": "Alice",
+      "payee_name": "Bob",
+      "amount": "100.00",
+      "currency": "USD"
+    }
+  }'
+```
+
+See [STEP4_QUICKREF.md](STEP4_QUICKREF.md) for complete HTTP API documentation.
+
+### Option 3: STDIO Server (Steps 2-4)
+
+Start the MCP server in STDIO mode for JSON-RPC communication:
 
 ```powershell
 python mcp_server.py
@@ -698,6 +753,75 @@ pytest --cov=src tests/
 
 7. **URI-Based Access**: Resources use URI scheme (receipts://) for clean namespacing
 
+## HTTP API Endpoints (NEW in Step 4)
+
+The HTTP transport provides REST-like endpoints for all MCP operations:
+
+### Health & Monitoring
+
+```bash
+GET /health
+```
+
+Returns server health status.
+
+### Tools
+
+```bash
+POST /tools/list        # List all tools
+POST /tools/call        # Execute a tool
+```
+
+**Example - Create Receipt:**
+```bash
+curl -X POST http://localhost:8000/tools/call \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "receipt.create",
+    "arguments": {
+      "payer_name": "Alice",
+      "payee_name": "Bob",
+      "amount": "100.00",
+      "currency": "USD"
+    }
+  }'
+```
+
+### Resources
+
+```bash
+POST /resources/list    # List all resources
+POST /resources/read    # Read a resource
+```
+
+**Example - Get Recent Receipts:**
+```bash
+curl -X POST http://localhost:8000/resources/read \
+  -H "Content-Type: application/json" \
+  -d '{"uri": "receipts://recent?limit=5"}'
+```
+
+### Prompts
+
+```bash
+POST /prompts/list      # List all prompts
+POST /prompts/get       # Get a prompt with arguments
+```
+
+**Example - Get Prompt:**
+```bash
+curl -X POST http://localhost:8000/prompts/get \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "create_receipt_assistant",
+    "arguments": {
+      "user_request": "Create a receipt from Alice to Bob for $100"
+    }
+  }'
+```
+
+See [STEP4_QUICKREF.md](STEP4_QUICKREF.md) for complete HTTP API documentation with PowerShell examples.
+
 ## Testing Strategy
 
 ### Step 1: Core Backend Tests
@@ -729,7 +853,7 @@ All MCP components have full test coverage:
   - Invalid tool names
   - Unknown methods
 
-### Step 3: Resources & Prompts Tests (NEW)
+### Step 3: Resources & Prompts Tests
 
 All new components have comprehensive test coverage:
 
@@ -750,16 +874,38 @@ All new components have comprehensive test coverage:
   - Validation failures
   - Not found scenarios
 
+### Step 4: Transport Layer Tests (NEW)
+
+All transport components have comprehensive test coverage:
+
+- **MCP Core Dispatcher Tests**: Transport-agnostic dispatcher tested with:
+  - All request types (tools, resources, prompts)
+  - Success and error scenarios
+  - Invalid requests and missing parameters
+  - Complete isolation from transport details
+- **HTTP Transport Tests**: FastAPI transport tested with:
+  - All endpoints (health, tools, resources, prompts)
+  - Request/response validation
+  - Error handling
+  - TestClient integration tests
+- **Test Transport Tests**: In-memory transport tested with:
+  - Request/response capture
+  - History management
+  - Transport swappability proof
+
+**Test Results**: **145 passed, 1 skipped** (all transport tests passing)
+
 **All tests use:**
 - Temporary SQLite databases (cleaned up after tests)
 - Fixed timestamps for deterministic behavior
 - Mock dependencies where appropriate
 - Proper exception assertions
 - Isolation (no test dependencies)
+- FastAPI TestClient for HTTP transport testing
 
 ## Next Steps (Future)
 
-Steps 1, 2, & 3 provide the complete core backend with full MCP support (Tools, Resources, Prompts). Future steps will add:
+Steps 1-4 provide the complete core backend with full MCP support (Tools, Resources, Prompts) and multiple transport layers. Future steps will add:
 
 - **Step 4**: Transport abstraction (HTTP/stdio/SSE) - make transport pluggable
 - **Step 5**: SDK for client integration - Python/TypeScript clients + CLI tool

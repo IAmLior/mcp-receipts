@@ -203,3 +203,70 @@ class ToolHandlers:
             "vat_amount": str(receipt.vat_amount),
             "total_amount": str(receipt.total_amount),
         }
+
+    def handle_update_description(self, params: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Handle receipt.update_description tool call.
+
+        Args:
+            params: Tool parameters (receipt_id, description?)
+
+        Returns:
+            Updated receipt data as dictionary
+
+        Raises:
+            ValidationError: If receipt_id is invalid UUID
+            NotFoundError: If receipt not found
+            StorageError: If update fails
+        """
+        self._logger.debug(f"Handling receipt.update_description: {params}")
+
+        # Parse UUID
+        try:
+            receipt_id = UUID(params["receipt_id"])
+        except (ValueError, AttributeError) as e:
+            from src.domain.exceptions import ValidationError
+
+            raise ValidationError(f"Invalid UUID format: {params['receipt_id']}") from e
+
+        # Get new description (may be None or null)
+        new_description = params.get("description")
+
+        # Call service
+        receipt = self._service.update_description(receipt_id, new_description)
+
+        return self._receipt_to_dict(receipt)
+
+    def handle_delete(self, params: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Handle receipt.delete tool call.
+
+        Args:
+            params: Tool parameters (receipt_id)
+
+        Returns:
+            Success confirmation
+
+        Raises:
+            ValidationError: If receipt_id is invalid UUID
+            NotFoundError: If receipt not found
+            StorageError: If delete fails
+        """
+        self._logger.debug(f"Handling receipt.delete: {params}")
+
+        # Parse UUID
+        try:
+            receipt_id = UUID(params["receipt_id"])
+        except (ValueError, AttributeError) as e:
+            from src.domain.exceptions import ValidationError
+
+            raise ValidationError(f"Invalid UUID format: {params['receipt_id']}") from e
+
+        # Call service
+        self._service.delete(receipt_id)
+
+        return {
+            "success": True,
+            "message": f"Receipt {receipt_id} deleted successfully",
+        }
+

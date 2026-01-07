@@ -269,3 +269,110 @@ class TestToolHandlers:
         result = handlers._receipt_to_dict(receipt)
 
         assert result["description"] is None
+
+    def test_handle_update_description_success(
+        self, handlers, mock_service, sample_receipt
+    ):
+        """Test successful description update."""
+        receipt_id = sample_receipt.id
+        updated_receipt = Receipt(
+            id=receipt_id,
+            serial_number=sample_receipt.serial_number,
+            payer_name=sample_receipt.payer_name,
+            payee_name=sample_receipt.payee_name,
+            amount=sample_receipt.amount,
+            currency=sample_receipt.currency,
+            description="Updated description",
+            created_at=sample_receipt.created_at,
+            vat_amount=sample_receipt.vat_amount,
+            total_amount=sample_receipt.total_amount,
+        )
+        mock_service.update_description.return_value = updated_receipt
+
+        params = {"receipt_id": str(receipt_id), "description": "Updated description"}
+
+        result = handlers.handle_update_description(params)
+
+        assert result["id"] == str(receipt_id)
+        assert result["description"] == "Updated description"
+        mock_service.update_description.assert_called_once_with(
+            receipt_id, "Updated description"
+        )
+
+    def test_handle_update_description_clear(
+        self, handlers, mock_service, sample_receipt
+    ):
+        """Test clearing description with null."""
+        receipt_id = sample_receipt.id
+        updated_receipt = Receipt(
+            id=receipt_id,
+            serial_number=sample_receipt.serial_number,
+            payer_name=sample_receipt.payer_name,
+            payee_name=sample_receipt.payee_name,
+            amount=sample_receipt.amount,
+            currency=sample_receipt.currency,
+            description=None,
+            created_at=sample_receipt.created_at,
+            vat_amount=sample_receipt.vat_amount,
+            total_amount=sample_receipt.total_amount,
+        )
+        mock_service.update_description.return_value = updated_receipt
+
+        params = {"receipt_id": str(receipt_id), "description": None}
+
+        result = handlers.handle_update_description(params)
+
+        assert result["description"] is None
+        mock_service.update_description.assert_called_once_with(receipt_id, None)
+
+    def test_handle_update_description_invalid_uuid(self, handlers, mock_service):
+        """Test update description with invalid UUID."""
+        params = {"receipt_id": "not-a-uuid", "description": "Test"}
+
+        with pytest.raises(ValidationError, match="Invalid UUID format"):
+            handlers.handle_update_description(params)
+
+    def test_handle_update_description_not_found(self, handlers, mock_service):
+        """Test update description for non-existent receipt."""
+        receipt_id = uuid4()
+        mock_service.update_description.side_effect = NotFoundError(
+            f"Receipt {receipt_id} not found"
+        )
+
+        params = {"receipt_id": str(receipt_id), "description": "Test"}
+
+        with pytest.raises(NotFoundError):
+            handlers.handle_update_description(params)
+
+    def test_handle_delete_success(self, handlers, mock_service):
+        """Test successful receipt deletion."""
+        receipt_id = uuid4()
+        mock_service.delete.return_value = None
+
+        params = {"receipt_id": str(receipt_id)}
+
+        result = handlers.handle_delete(params)
+
+        assert result["success"] is True
+        assert "deleted successfully" in result["message"].lower()
+        mock_service.delete.assert_called_once_with(receipt_id)
+
+    def test_handle_delete_invalid_uuid(self, handlers, mock_service):
+        """Test delete with invalid UUID."""
+        params = {"receipt_id": "not-a-uuid"}
+
+        with pytest.raises(ValidationError, match="Invalid UUID format"):
+            handlers.handle_delete(params)
+
+    def test_handle_delete_not_found(self, handlers, mock_service):
+        """Test delete for non-existent receipt."""
+        receipt_id = uuid4()
+        mock_service.delete.side_effect = NotFoundError(
+            f"Receipt {receipt_id} not found"
+        )
+
+        params = {"receipt_id": str(receipt_id)}
+
+        with pytest.raises(NotFoundError):
+            handlers.handle_delete(params)
+

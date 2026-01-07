@@ -13,6 +13,8 @@ from src.repositories import SQLiteReceiptRepository
 from src.services import ReceiptService, VATCalculator
 from src.logging import setup_logger
 from src.mcp import MCPServer, ToolHandlers, ErrorMapper
+from src.mcp.resources import ResourceManager
+from src.mcp.prompts import PromptManager
 
 
 def main() -> None:
@@ -54,8 +56,12 @@ def main() -> None:
 
     # Initialize MCP components
     tool_handlers = ToolHandlers(receipt_service, logger)
+    resource_manager = ResourceManager(receipt_service, logger)
+    prompt_manager = PromptManager(logger)
     error_mapper = ErrorMapper()
-    mcp_server = MCPServer(tool_handlers, error_mapper, logger)
+    mcp_server = MCPServer(
+        tool_handlers, resource_manager, prompt_manager, error_mapper, logger
+    )
 
     # Start server
     logger.info("MCP server initialized, starting stdio loop")

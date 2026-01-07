@@ -181,3 +181,75 @@ class SQLiteReceiptRepository(ReceiptRepository):
             vat_amount=Decimal(row["vat_amount"]),
             total_amount=Decimal(row["total_amount"]),
         )
+
+    def update(self, receipt: Receipt) -> None:
+        """Update an existing receipt in the database."""
+        conn = self._get_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                UPDATE receipts SET
+                    serial_number = ?,
+                    payer_name = ?,
+                    payee_name = ?,
+                    amount = ?,
+                    currency = ?,
+                    description = ?,
+                    created_at = ?,
+                    vat_amount = ?,
+                    total_amount = ?
+                WHERE id = ?
+                """,
+                (
+                    receipt.serial_number,
+                    receipt.payer_name,
+                    receipt.payee_name,
+                    str(receipt.amount),
+                    receipt.currency,
+                    receipt.description,
+                    receipt.created_at.isoformat(),
+                    str(receipt.vat_amount),
+                    str(receipt.total_amount),
+                    str(receipt.id),
+                ),
+            )
+            
+            if cursor.rowcount == 0:
+                raise NotFoundError(f"Receipt with ID {receipt.id} not found")
+            
+            conn.commit()
+            self._logger.info(f"Updated receipt {receipt.serial_number}")
+
+        except sqlite3.Error as e:
+            conn.rollback()
+            self._logger.error(f"Storage error updating receipt: {e}")
+            raise StorageError(f"Failed to update receipt: {e}") from e
+        finally:
+            conn.close()
+
+    def delete(self, receipt_id: UUID) -> None:
+        """Delete a receipt from the database."""
+        conn = self._get_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                DELETE FROM receipts WHERE id = ?
+                """,
+                (str(receipt_id),),
+            )
+            
+            if cursor.rowcount == 0:
+                raise NotFoundError(f"Receipt with ID {receipt_id} not found")
+            
+            conn.commit()
+            self._logger.info(f"Deleted receipt {receipt_id}")
+
+        except sqlite3.Error as e:
+            conn.rollback()
+            self._logger.error(f"Storage error deleting receipt: {e}")
+            raise StorageError(f"Failed to delete receipt: {e}") from e
+        finally:
+            conn.close()
+

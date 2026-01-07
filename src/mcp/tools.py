@@ -169,4 +169,62 @@ TOOL_SCHEMAS: Dict[str, Dict[str, Any]] = {
             },
         },
     },
+    "receipt.update_description": {
+        "name": "receipt.update_description",
+        "description": "Update the description field of an existing receipt",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "receipt_id": {
+                    "type": "string",
+                    "description": "UUID of the receipt to update",
+                    "format": "uuid",
+                },
+                "description": {
+                    "type": ["string", "null"],
+                    "description": "New description (null to clear)",
+                    "maxLength": 1000,
+                },
+            },
+            "required": ["receipt_id"],
+        },
+        "outputSchema": {
+            "type": "object",
+            "properties": {
+                "id": {"type": "string"},
+                "serial_number": {"type": "string"},
+                "payer_name": {"type": "string"},
+                "payee_name": {"type": "string"},
+                "amount": {"type": "string"},
+                "currency": {"type": "string"},
+                "description": {"type": ["string", "null"]},
+                "created_at": {"type": "string", "format": "date-time"},
+                "vat_amount": {"type": "string"},
+                "total_amount": {"type": "string"},
+            },
+        },
+    },
+    "receipt.delete": {
+        "name": "receipt.delete",
+        "description": "Delete a receipt by its UUID",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "receipt_id": {
+                    "type": "string",
+                    "description": "UUID of the receipt to delete",
+                    "format": "uuid",
+                }
+            },
+            "required": ["receipt_id"],
+        },
+        "outputSchema": {
+            "type": "object",
+            "properties": {
+                "success": {"type": "boolean"},
+                "message": {"type": "string"},
+            },
+        },
+    },
 }
+

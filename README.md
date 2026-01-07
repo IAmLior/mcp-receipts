@@ -1,27 +1,36 @@
-# Receipt Management System - Steps 1 & 2
+# Receipt Management System - Steps 1, 2 & 3
 
-A modular, well-tested backend for receipt management with VAT calculation, serial number generation, SQLite persistence, and **MCP (Model Context Protocol) server** exposure.
+A modular, well-tested backend for receipt management with VAT calculation, serial number generation, SQLite persistence, and **full MCP (Model Context Protocol) server** with Tools, Resources, and Prompts.
 
 ## Features
 
 ### Step 1: Core Backend
 - ✅ **Receipt Management**: Create, store, and query receipts
 - ✅ **VAT Calculation**: Configurable VAT rate with accurate decimal arithmetic
-- ✅ **Serial Number Generation**: Thread-safe, sequential serial numbers (format: `RCP-YYYYMMDD-NNNNNN`)
+- ✅ **Serial Number Generation**: Thread-safe, sequential serial numbers (format: `YYYY-NNNNNN`)
 - ✅ **Data Persistence**: SQLite-based repository with transaction support
 - ✅ **Configuration**: Environment-based configuration (no hard-coded values)
 - ✅ **Logging**: Structured logging throughout the application
 - ✅ **Type Safety**: Full type hints and validation
 - ✅ **Comprehensive Tests**: Unit tests with deterministic behavior
 
-### Step 2: MCP Server (NEW!)
+### Step 2: MCP Tools
 - ✅ **MCP Tools**: Expose receipt operations via Model Context Protocol
 - ✅ **Tool Registry**: Four tools (receipt.create, receipt.get, receipt.search, receipt.get_by_serial)
 - ✅ **JSON Schemas**: Comprehensive input/output schemas for all tools
 - ✅ **Error Mapping**: Domain exceptions mapped to MCP error codes
-- ✅ **Thin Layer**: MCP layer delegates to existing ReceiptService (no business logic duplication)
-- ✅ **Stdio Transport**: JSON-RPC over stdin/stdout for MCP client communication
-- ✅ **Full Test Coverage**: Unit and integration tests for all MCP components
+- ✅ **Thin Layer**: MCP layer delegates to existing ReceiptService
+- ✅ **Stdio Transport**: JSON-RPC over stdin/stdout
+- ✅ **Full Test Coverage**: Unit and integration tests
+
+### Step 3: Complete MCP Support (NEW!)
+- ✅ **All Three MCP Primitives**: Tools, Resources, and Prompts
+- ✅ **Additional Tools**: receipt.update_description, receipt.delete (6 tools total)
+- ✅ **Static Resources**: receipts://schema (receipt JSON schema)
+- ✅ **Dynamic Resources**: receipts://recent?limit=N, receipts://by-id/{id}
+- ✅ **LLM Prompts**: 3 prompt templates for assistant guidance
+- ✅ **Read-Only Resources**: Resources never modify state
+- ✅ **Clean Separation**: resources.py, prompts.py, extended tools.py
 
 ## Architecture
 
@@ -33,14 +42,16 @@ src/
 ├── services/        # Business logic (ReceiptService, VATCalculator)
 ├── repositories/    # Data access layer (ReceiptRepository interface & SQLite impl)
 ├── db/              # Database utilities (connection, serial generator, schema)
-└── mcp/             # MCP server layer (NEW in Step 2)
-    ├── server.py         # MCP server with tool routing
-    ├── tools.py          # Tool schema definitions
+└── mcp/             # MCP server layer (Step 2 & 3)
+    ├── server.py         # MCP server with tool/resource/prompt routing
+    ├── tools.py          # 6 tool schema definitions (Step 2 + 3)
     ├── handlers.py       # Tool handler implementations
+    ├── resources.py      # Resource manager (static + dynamic) (NEW in Step 3)
+    ├── prompts.py        # Prompt templates for LLM guidance (NEW in Step 3)
     └── error_mapper.py   # Exception to MCP error mapping
 
-tests/               # Unit tests for all components
-mcp_server.py        # Main entry point for MCP server (NEW)
+tests/               # Unit tests for all components (112 tests)
+mcp_server.py        # Main entry point for MCP server
 ```
 
 ### MCP Layer Design Principles
@@ -52,6 +63,8 @@ The MCP layer (`src/mcp/`) follows these strict principles:
 3. **Error Mapping**: Converts domain exceptions to MCP-friendly error codes
 4. **JSON Serialization**: Converts Receipt entities to JSON-serializable dictionaries
 5. **Schema Validation**: Defines clear input/output schemas for all tools
+6. **Read-Only Resources**: Resources provide data access without state modification
+7. **Prompt Guidance**: Prompts help LLMs extract parameters and format responses
 
 ## Requirements
 
@@ -118,9 +131,9 @@ Receipt 1 Created:
 ...
 ```
 
-### Option 2: MCP Server (Step 2) - NEW!
+### Option 2: MCP Server (Steps 2 & 3)
 
-Start the MCP server to expose receipt management via Model Context Protocol:
+Start the MCP server to expose receipt management via Model Context Protocol with **Tools, Resources, and Prompts**:
 
 ```powershell
 python mcp_server.py
@@ -128,9 +141,28 @@ python mcp_server.py
 
 The server runs in stdio mode, listening for JSON-RPC requests on stdin and writing responses to stdout.
 
-#### MCP Tool Examples
+---
 
-Once the server is running, you can send JSON-RPC requests. Here are example payloads:
+## MCP Primitives
+
+The MCP server now supports **all three MCP primitives**:
+
+### 1. Tools (Write Operations)
+
+Tools perform actions that modify state.
+
+#### Available Tools (6 total):
+
+| Tool | Description |
+|------|-------------|
+| `receipt.create` | Create receipt with VAT calculation |
+| `receipt.get` | Retrieve receipt by UUID |
+| `receipt.search` | Search receipts with filters |
+| `receipt.get_by_serial` | Retrieve receipt by serial number |
+| `receipt.update_description` | Update receipt description |
+| `receipt.delete` | Delete receipt by UUID |
+
+#### Tool Examples
 
 **1. List Available Tools:**
 ```json
@@ -173,42 +205,41 @@ Once the server is running, you can send JSON-RPC requests. Here are example pay
 {
   "result": {
     "id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
-    "serial_number": "RCP-20260103-000001",
+    "serial_number": "2026-000001",
     "payer_name": "Alice Smith",
     "payee_name": "Bob's Services",
     "amount": "250.00",
     "currency": "USD",
     "description": "Consulting services",
-    "created_at": "2026-01-03T10:30:00",
+    "created_at": "2026-01-07T10:30:00",
     "vat_amount": "42.50",
     "total_amount": "292.50"
   }
 }
 ```
 
-**3. Get Receipt by ID:**
+**3. Update Description (NEW in Step 3):**
 ```json
 {
   "method": "tools/call",
   "params": {
-    "name": "receipt.get",
+    "name": "receipt.update_description",
     "arguments": {
-      "receipt_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+      "receipt_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+      "description": "Updated: Web development services"
     }
   }
 }
 ```
 
-**4. Search Receipts:**
+**4. Delete Receipt (NEW in Step 3):**
 ```json
 {
   "method": "tools/call",
   "params": {
-    "name": "receipt.search",
+    "name": "receipt.delete",
     "arguments": {
-      "payer_name": "Alice Smith",
-      "start_date": "2026-01-01T00:00:00Z",
-      "end_date": "2026-01-31T23:59:59Z"
+      "receipt_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
     }
   }
 }
@@ -218,36 +249,258 @@ Once the server is running, you can send JSON-RPC requests. Here are example pay
 ```json
 {
   "result": {
-    "receipts": [
-      {...},
-      {...}
-    ],
-    "count": 2
+    "success": true,
+    "message": "Receipt f47ac10b-58cc-4372-a567-0e02b2c3d479 deleted successfully"
   }
 }
 ```
 
-**5. Get Receipt by Serial Number:**
+---
+
+### 2. Resources (Read-Only Data Access) - NEW in Step 3
+
+Resources provide **read-only** access to data and metadata. They **never modify state**.
+
+#### Available Resources (3 total):
+
+| Resource URI | Type | Description |
+|--------------|------|-------------|
+| `receipts://schema` | Static | JSON schema of Receipt fields |
+| `receipts://recent?limit=N` | Dynamic | Recent receipts (default: 10) |
+| `receipts://by-id/{uuid}` | Dynamic | Specific receipt by ID |
+
+#### Resource Examples
+
+**1. List Available Resources:**
+```json
+{"method": "resources/list"}
+```
+
+**Response:**
 ```json
 {
-  "method": "tools/call",
+  "resources": [
+    {
+      "uri": "receipts://schema",
+      "name": "Receipt Schema",
+      "description": "JSON schema describing receipt fields and constraints",
+      "mimeType": "application/json"
+    },
+    {
+      "uri": "receipts://recent{?limit}",
+      "name": "Recent Receipts",
+      "description": "Most recently created receipts (default limit: 10)",
+      "mimeType": "application/json"
+    },
+    {
+      "uri": "receipts://by-id/{id}",
+      "name": "Receipt By ID",
+      "description": "Retrieve a specific receipt by UUID",
+      "mimeType": "application/json"
+    }
+  ]
+}
+```
+
+**2. Get Receipt Schema (Static Resource):**
+```json
+{
+  "method": "resources/read",
   "params": {
-    "name": "receipt.get_by_serial",
+    "uri": "receipts://schema"
+  }
+}
+```
+
+**Response:**
+```json
+{
+  "result": {
+    "uri": "receipts://schema",
+    "mimeType": "application/json",
+    "contents": "{\"type\": \"object\", \"title\": \"Receipt\", \"properties\": {...}}"
+  }
+}
+```
+
+**3. Get Recent Receipts (Dynamic Resource):**
+```json
+{
+  "method": "resources/read",
+  "params": {
+    "uri": "receipts://recent?limit=5"
+  }
+}
+```
+
+**Response:**
+```json
+{
+  "result": {
+    "uri": "receipts://recent?limit=5",
+    "mimeType": "application/json",
+    "contents": "{\"receipts\": [{...}, {...}], \"count\": 5}"
+  }
+}
+```
+
+**4. Get Receipt by ID (Dynamic Resource):**
+```json
+{
+  "method": "resources/read",
+  "params": {
+    "uri": "receipts://by-id/f47ac10b-58cc-4372-a567-0e02b2c3d479"
+  }
+}
+```
+
+**Response:**
+```json
+{
+  "result": {
+    "uri": "receipts://by-id/f47ac10b-58cc-4372-a567-0e02b2c3d479",
+    "mimeType": "application/json",
+    "contents": "{\"id\": \"f47ac10b...\", \"serial_number\": \"2026-000001\", ...}"
+  }
+}
+```
+
+---
+
+### 3. Prompts (LLM Guidance Templates) - NEW in Step 3
+
+Prompts help LLMs understand how to:
+- Extract parameters from user input
+- Ask clarifying questions
+- Format responses consistently
+
+#### Available Prompts (3 total):
+
+| Prompt Name | Purpose |
+|-------------|---------|
+| `create_receipt_assistant` | Extract receipt creation parameters |
+| `search_receipts_assistant` | Extract search filters, ask clarifying questions |
+| `receipt_summary_formatter` | Format receipt data for humans |
+
+#### Prompt Examples
+
+**1. List Available Prompts:**
+```json
+{"method": "prompts/list"}
+```
+
+**Response:**
+```json
+{
+  "prompts": [
+    {
+      "name": "create_receipt_assistant",
+      "description": "Guide LLM to extract receipt creation parameters from user input",
+      "arguments": [
+        {
+          "name": "user_request",
+          "description": "The user's natural language request to create a receipt",
+          "required": true
+        }
+      ]
+    },
+    ...
+  ]
+}
+```
+
+**2. Get Create Receipt Prompt:**
+```json
+{
+  "method": "prompts/get",
+  "params": {
+    "name": "create_receipt_assistant",
     "arguments": {
-      "serial_number": "RCP-20260103-000001"
+      "user_request": "Create receipt from John to Jane for $150"
     }
   }
 }
 ```
 
+**Response:**
+```json
+{
+  "result": {
+    "name": "create_receipt_assistant",
+    "description": "Extract receipt creation parameters from user request",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a receipt creation assistant. Your job is to extract structured receipt information from natural language requests.\n\nREQUIRED FIELDS:\n- payer_name: Who is paying...\n..."
+      },
+      {
+        "role": "user",
+        "content": "Create receipt from John to Jane for $150"
+      }
+    ]
+  }
+}
+```
+
+**3. Get Receipt Summary Formatter Prompt:**
+```json
+{
+  "method": "prompts/get",
+  "params": {
+    "name": "receipt_summary_formatter",
+    "arguments": {
+      "receipt_data": "{\"serial_number\": \"2026-000001\", \"amount\": \"100.00\"}",
+      "format_style": "detailed"
+    }
+  }
+}
+```
+
+The prompt provides detailed instructions for formatting receipt data in three styles:
+- **detailed**: Full information with labels
+- **brief**: Compact one-line summary
+- **table**: Markdown table format
+
+---
+
+## Using Prompts + Tools Together
+
+Prompts and tools work together to create intelligent assistants:
+
+**Workflow Example:**
+
+1. **User says**: "Create receipt from Alice to Bob for $200"
+
+2. **LLM uses prompt**: `create_receipt_assistant` with the user request
+
+3. **Prompt guides LLM** to extract:
+   - payer_name: "Alice"
+   - payee_name: "Bob"
+   - amount: "200.00"
+   - currency: Ask user (not specified)
+
+4. **LLM asks**: "What currency? (USD, EUR, ILS, etc.)"
+
+5. **User says**: "USD"
+
+6. **LLM calls tool**: `receipt.create` with extracted parameters
+
+7. **Tool returns**: Receipt with ID and serial number
+
+8. **LLM uses prompt**: `receipt_summary_formatter` with receipt data
+
+9. **LLM responds**: Formatted receipt summary to user
+
+---
+
 #### Error Handling
 
-The MCP server maps domain exceptions to appropriate error codes:
+The MCP server maps domain exceptions to appropriate error codes for **all** primitives (tools, resources, prompts):
 
 | Domain Exception | MCP Error Code | When Used |
 |-----------------|----------------|-----------|
-| `ValidationError` | `invalid_request` | Invalid input parameters |
-| `NotFoundError` | `not_found` | Receipt not found |
+| `ValidationError` | `invalid_request` | Invalid input parameters, malformed URIs |
+| `NotFoundError` | `not_found` | Receipt not found, resource not found |
 | `ConflictError` | `conflict` | Duplicate serial/ID |
 | `StorageError` | `internal_error` | Database errors |
 
@@ -260,6 +513,8 @@ The MCP server maps domain exceptions to appropriate error codes:
   }
 }
 ```
+
+---
 
 ## Running Tests
 
@@ -296,29 +551,44 @@ pytest --cov=src tests/
 **Test Coverage:**
 - Step 1: 51 tests (domain, services, repositories, config)
 - Step 2: 32 tests (MCP handlers, error mapper, server integration)
-- **Total: 83 tests** - all passing ✅
+- Step 3: 29 tests (resources, prompts, new tools)
+- **Total: 112 tests** - all passing ✅
 
 ## Project Structure Details
 
-### MCP Layer (`src/mcp/`) - NEW in Step 2
+### MCP Layer (`src/mcp/`) - Steps 2 & 3
 
 - **`MCPServer`**: Main server class
-  - Registers tools and routes calls to handlers
-  - Supports `tools/list` and `tools/call` methods
+  - Registers tools, resources, and prompts
+  - Supports all MCP methods: `tools/*`, `resources/*`, `prompts/*`
   - Runs in stdio mode (JSON-RPC over stdin/stdout)
-  - Includes comprehensive error handling
+  - Comprehensive error handling
 
-- **`TOOL_SCHEMAS`**: Tool definitions with JSON schemas
+- **`TOOL_SCHEMAS`**: 6 tool definitions with JSON schemas
   - `receipt.create`: Create receipt with VAT calculation
   - `receipt.get`: Retrieve receipt by UUID
   - `receipt.search`: Search receipts with optional filters
   - `receipt.get_by_serial`: Retrieve receipt by serial number
+  - `receipt.update_description`: Update receipt description (Step 3)
+  - `receipt.delete`: Delete receipt (Step 3)
 
 - **`ToolHandlers`**: Thin handlers that bridge MCP to ReceiptService
   - Parse input parameters (amounts, dates, UUIDs)
   - Call ReceiptService methods
   - Convert Receipt entities to JSON-serializable dicts
   - No business logic (just translation)
+
+- **`ResourceManager`** (NEW in Step 3): Manages read-only data resources
+  - Static resource: `receipts://schema` (JSON schema)
+  - Dynamic resources: `receipts://recent`, `receipts://by-id/{id}`
+  - Validates URIs and parameters
+  - Never modifies state
+
+- **`PromptManager`** (NEW in Step 3): Provides LLM guidance templates
+  - `create_receipt_assistant`: Extract creation parameters
+  - `search_receipts_assistant`: Build search queries
+  - `receipt_summary_formatter`: Format output
+  - Fills templates with user arguments
 
 - **`ErrorMapper`**: Exception to MCP error code mapping
   - ValidationError → `invalid_request`
@@ -348,7 +618,8 @@ pytest --cov=src tests/
   - Creates receipts with serial generation
   - Computes VAT and total
   - Persists to repository
-  - **NEW**: Retrieval methods (get_by_id, get_by_serial, search)
+  - Retrieval methods (get_by_id, get_by_serial, search)
+  - **NEW in Step 3**: update_description, delete
   - Returns fully formed Receipt entities
 
 ### Repository Layer (`src/repositories/`)
@@ -358,6 +629,7 @@ pytest --cov=src tests/
   - `get_by_id(id)`: Retrieve by UUID
   - `get_by_serial(serial)`: Retrieve by serial number
   - `list(filters)`: Query receipts with optional filters
+  - **NEW in Step 3**: `update(receipt)`, `delete(id)`
 
 - **`SQLiteReceiptRepository`**: SQLite implementation
   - Transaction support for data integrity
@@ -410,6 +682,22 @@ pytest --cov=src tests/
 
 7. **Type Conversions**: Clean separation between domain types (Decimal, UUID, datetime) and JSON-serializable types (strings)
 
+### Step 3 (Full MCP Support)
+
+1. **All Three Primitives**: Implemented Tools, Resources, and Prompts
+
+2. **Read-Only Resources**: Resources never modify state, purely for data access
+
+3. **Static + Dynamic Resources**: Schema is static, recent/by-id are dynamic based on DB state
+
+4. **LLM-Friendly Prompts**: Templates guide LLMs on parameter extraction and formatting
+
+5. **Extended Repository**: Added update and delete methods to support new tools
+
+6. **Clean Separation**: resources.py and prompts.py are independent modules
+
+7. **URI-Based Access**: Resources use URI scheme (receipts://) for clean namespacing
+
 ## Testing Strategy
 
 ### Step 1: Core Backend Tests
@@ -423,12 +711,12 @@ All components have comprehensive unit tests:
 - **Repository Tests**: CRUD operations, filtering, error handling
 - **Service Tests**: End-to-end receipt creation with all integrations
 
-### Step 2: MCP Layer Tests (NEW)
+### Step 2: MCP Layer Tests
 
 All MCP components have full test coverage:
 
 - **Error Mapper Tests**: All domain exceptions mapped correctly to MCP error codes
-- **Handler Tests**: All 4 tool handlers tested with:
+- **Handler Tests**: All tool handlers tested with:
   - Success cases (valid inputs)
   - Validation failures (invalid amounts, dates, UUIDs)
   - Not found scenarios
@@ -441,6 +729,27 @@ All MCP components have full test coverage:
   - Invalid tool names
   - Unknown methods
 
+### Step 3: Resources & Prompts Tests (NEW)
+
+All new components have comprehensive test coverage:
+
+- **Resource Tests**: All 3 resources tested with:
+  - Static resource (schema) retrieval
+  - Dynamic resources (recent, by-id)
+  - URI validation and parsing
+  - Query parameter handling (limit validation)
+  - Error cases (not found, invalid UUID, invalid scheme)
+- **Prompt Tests**: All 3 prompts tested with:
+  - Prompt listing
+  - Template retrieval with arguments
+  - Required argument validation
+  - Content quality (includes rules, examples, formatting)
+  - Metadata accuracy (argument specifications)
+- **Handler Tests**: New tools (update_description, delete) tested with:
+  - Success cases
+  - Validation failures
+  - Not found scenarios
+
 **All tests use:**
 - Temporary SQLite databases (cleaned up after tests)
 - Fixed timestamps for deterministic behavior
@@ -450,29 +759,57 @@ All MCP components have full test coverage:
 
 ## Next Steps (Future)
 
-Steps 1 & 2 provide the core backend and MCP tool exposure. Future steps will add:
+Steps 1, 2, & 3 provide the complete core backend with full MCP support (Tools, Resources, Prompts). Future steps will add:
 
-- **Step 3**: Transport abstraction (HTTP/stdio/SSE) - make transport pluggable
-- **Step 4**: SDK for client integration - Python/TypeScript clients
-- **Step 5**: CLI tool for end users - command-line interface
+- **Step 4**: Transport abstraction (HTTP/stdio/SSE) - make transport pluggable
+- **Step 5**: SDK for client integration - Python/TypeScript clients + CLI tool
 
-## What's New in Step 2?
+---
+
+## What's New in Step 3?
 
 ### Added Components
-- `src/mcp/` - Complete MCP server implementation (4 files)
-- `mcp_server.py` - Main entry point for MCP server
-- `tests/test_mcp_*.py` - 32 new tests for MCP layer
+- `src/mcp/resources.py` - ResourceManager for static + dynamic resources (3 resources)
+- `src/mcp/prompts.py` - PromptManager for LLM guidance templates (3 prompts)
+- `tests/test_mcp_resources.py` - 11 tests for resource functionality
+- `tests/test_mcp_prompts.py` - 11 tests for prompt functionality
+- Extended `tests/test_mcp_handlers.py` - 7 new tests for update/delete tools
 
 ### Extended Components
-- `ReceiptService` - Added `get_by_id()`, `get_by_serial()`, `search()` methods
+- `ReceiptService` - Added `update_description()`, `delete()` methods
+- `ReceiptRepository` - Added `update()`, `delete()` abstract methods
+- `SQLiteReceiptRepository` - Implemented `update()`, `delete()` with proper error handling
+- `TOOL_SCHEMAS` - Added `receipt.update_description`, `receipt.delete` schemas
+- `ToolHandlers` - Added `handle_update_description()`, `handle_delete()` handlers
+- `MCPServer` - Added resource and prompt endpoints alongside tools
 
 ### Key Achievements
-- ✅ MCP server exposes 4 tools via stdio transport
-- ✅ All tool calls validated against JSON schemas
-- ✅ Domain exceptions cleanly mapped to MCP error codes
-- ✅ Zero business logic in MCP layer (thin delegation)
-- ✅ 100% test coverage for MCP components
-- ✅ Maintains all Step 1 guarantees (no changes to core backend)
+- ✅ **All Three MCP Primitives**: Tools, Resources, and Prompts fully implemented
+- ✅ 6 tools total (4 from Step 2 + 2 new)
+- ✅ 3 resources (1 static + 2 dynamic)
+- ✅ 3 prompts for LLM assistant guidance
+- ✅ Read-only guarantee for resources (never modify state)
+- ✅ 29 new tests (112 total tests - all passing)
+- ✅ Comprehensive examples in README
+- ✅ Maintains all Step 1 & 2 guarantees
+
+### Benefits of Full MCP Support
+
+**Tools** enable LLMs to:
+- Create, update, and delete receipts
+- Query receipts by ID, serial, or search filters
+
+**Resources** enable LLMs to:
+- Access receipt schema for validation
+- Browse recent receipts without triggering tools
+- Retrieve specific receipts read-only
+
+**Prompts** enable LLMs to:
+- Extract structured data from natural language
+- Ask clarifying questions when info is missing
+- Format responses consistently for users
+
+Together, these primitives create a complete, intelligent receipt management assistant!
 
 ## License
 

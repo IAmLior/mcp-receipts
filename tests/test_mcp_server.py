@@ -24,11 +24,13 @@ class TestMCPServer:
         return Mock()
 
     @pytest.fixture
-    def server(self, mock_service, mock_logger):
+    def server(self, mock_service, mock_logger, mocker):
         """Create MCPServer instance."""
         handlers = ToolHandlers(mock_service, mock_logger)
+        resource_manager = mocker.Mock()
+        prompt_manager = mocker.Mock()
         error_mapper = ErrorMapper()
-        return MCPServer(handlers, error_mapper, mock_logger)
+        return MCPServer(handlers, resource_manager, prompt_manager, error_mapper, mock_logger)
 
     @pytest.fixture
     def sample_receipt(self):
@@ -52,7 +54,7 @@ class TestMCPServer:
 
         assert "tools" in result
         tools = result["tools"]
-        assert len(tools) == 4
+        assert len(tools) == 6
 
         tool_names = [t["name"] for t in tools]
         assert "receipt.create" in tool_names
@@ -120,7 +122,7 @@ class TestMCPServer:
         result = server.handle_request(request)
 
         assert "tools" in result
-        assert len(result["tools"]) == 4
+        assert len(result["tools"]) == 6
 
     def test_handle_request_call_tool(self, server, mock_service, sample_receipt):
         """Test handling tools/call request."""
@@ -195,4 +197,4 @@ class TestMCPServer:
 
         # Verify tools are registered
         tools_list = server.list_tools()
-        assert len(tools_list["tools"]) == 4
+        assert len(tools_list["tools"]) == 6

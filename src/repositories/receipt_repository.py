@@ -82,3 +82,31 @@ class ReceiptRepository(ABC):
             StorageError: If list operation fails
         """
         pass
+
+    @abstractmethod
+    def update(self, receipt: Receipt) -> None:
+        """
+        Update an existing receipt in the repository.
+
+        Args:
+            receipt: Receipt entity to update
+
+        Raises:
+            NotFoundError: If receipt does not exist
+            StorageError: If update operation fails
+        """
+        pass
+
+    @abstractmethod
+    def delete(self, receipt_id: UUID) -> None:
+        """
+        Delete a receipt from the repository.
+
+        Args:
+            receipt_id: UUID of the receipt to delete
+
+        Raises:
+            NotFoundError: If receipt does not exist
+            StorageError: If delete operation fails
+        """
+        pass

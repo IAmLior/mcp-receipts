@@ -170,3 +170,67 @@ class ReceiptService:
         )
         self._logger.info(f"Found {len(receipts)} receipts")
         return receipts
+
+    def update_description(
+        self, receipt_id: UUID, new_description: Optional[str]
+    ) -> Receipt:
+        """
+        Update the description of an existing receipt.
+
+        Args:
+            receipt_id: UUID of the receipt to update
+            new_description: New description (can be None to clear)
+
+        Returns:
+            Updated receipt entity
+
+        Raises:
+            NotFoundError: If receipt is not found
+            StorageError: If update operation fails
+        """
+        self._logger.debug(f"Updating description for receipt: {receipt_id}")
+        
+        # Get existing receipt
+        receipt = self._repository.get_by_id(receipt_id)
+        
+        # Create updated receipt with new description
+        updated_receipt = Receipt(
+            id=receipt.id,
+            serial_number=receipt.serial_number,
+            payer_name=receipt.payer_name,
+            payee_name=receipt.payee_name,
+            amount=receipt.amount,
+            currency=receipt.currency,
+            description=new_description,
+            created_at=receipt.created_at,
+            vat_amount=receipt.vat_amount,
+            total_amount=receipt.total_amount,
+        )
+        
+        # Update in repository
+        self._repository.update(updated_receipt)
+        
+        self._logger.info(f"Updated description for receipt {receipt.serial_number}")
+        return updated_receipt
+
+    def delete(self, receipt_id: UUID) -> None:
+        """
+        Delete a receipt.
+
+        Args:
+            receipt_id: UUID of the receipt to delete
+
+        Raises:
+            NotFoundError: If receipt is not found
+            StorageError: If delete operation fails
+        """
+        self._logger.debug(f"Deleting receipt: {receipt_id}")
+        
+        # Get receipt first to log details
+        receipt = self._repository.get_by_id(receipt_id)
+        
+        # Delete from repository
+        self._repository.delete(receipt_id)
+        
+        self._logger.info(f"Deleted receipt {receipt.serial_number}")
+

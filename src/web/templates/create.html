@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Create Receipt{% endblock %}
+
+{% block content %}
+<h2>Create New Receipt</h2>
+
+{% if error %}
+<div class="alert alert-error">
+    <strong>Error:</strong> {{ error }}
+</div>
+{% endif %}
+
+<form method="POST" action="/create" class="receipt-form">
+    <div class="form-group">
+        <label for="payer_name">Payer Name *</label>
+        <input type="text" id="payer_name" name="payer_name" 
+               value="{{ payer_name or '' }}" required>
+    </div>
+    
+    <div class="form-group">
+        <label for="payee_name">Payee Name *</label>
+        <input type="text" id="payee_name" name="payee_name" 
+               value="{{ payee_name or '' }}" required>
+    </div>
+    
+    <div class="form-row">
+        <div class="form-group">
+            <label for="amount">Amount *</label>
+            <input type="text" id="amount" name="amount" 
+                   placeholder="100.00" value="{{ amount or '' }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="currency">Currency *</label>
+            <select id="currency" name="currency" required>
+                <option value="ILS" {% if currency == 'ILS' %}selected{% endif %}>ILS</option>
+                <option value="USD" {% if currency == 'USD' %}selected{% endif %}>USD</option>
+                <option value="EUR" {% if currency == 'EUR' %}selected{% endif %}>EUR</option>
+                <option value="GBP" {% if currency == 'GBP' %}selected{% endif %}>GBP</option>
+            </select>
+        </div>
+    </div>
+    
+    <div class="form-group">
+        <label for="description">Description (Optional)</label>
+        <textarea id="description" name="description" rows="3">{{ description or '' }}</textarea>
+    </div>
+    
+    <div class="form-group">
+        <label for="date">Date (Optional)</label>
+        <input type="datetime-local" id="date" name="date" value="{{ date or '' }}">
+        <small>Leave empty to use current date/time</small>
+    </div>
+    
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Create Receipt</button>
+        <a href="/" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+{% endblock %}

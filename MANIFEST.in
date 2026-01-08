@@ -1,0 +1,18 @@
+# Include documentation
+include README.md
+include LICENSE
+include requirements.txt
+include pytest.ini
+
+# Include all markdown documentation
+include *.md
+
+# Include Web UI templates and static files
+recursive-include src/web/templates *.html
+recursive-include src/web/static *.css *.js *.png *.jpg *.ico
+
+# Exclude unnecessary files
+global-exclude __pycache__
+global-exclude *.py[cod]
+global-exclude *.so
+global-exclude .DS_Store

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Receipt {{ receipt.serial_number }}{% endblock %}
+
+{% block content %}
+{% if created %}
+<div class="alert alert-success">
+    <strong>Success!</strong> Receipt created successfully.
+</div>
+{% endif %}
+
+<div class="receipt-details">
+    <div class="receipt-header">
+        <h2>Receipt Details</h2>
+        <span class="serial-badge">{{ receipt.serial_number }}</span>
+    </div>
+    
+    <div class="detail-section">
+        <h3>Transaction Information</h3>
+        <table class="details-table">
+            <tr>
+                <th>Receipt ID:</th>
+                <td><code>{{ receipt.id }}</code></td>
+            </tr>
+            <tr>
+                <th>Serial Number:</th>
+                <td><strong>{{ receipt.serial_number }}</strong></td>
+            </tr>
+            <tr>
+                <th>Payer:</th>
+                <td>{{ receipt.payer_name }}</td>
+            </tr>
+            <tr>
+                <th>Payee:</th>
+                <td>{{ receipt.payee_name }}</td>
+            </tr>
+            <tr>
+                <th>Created:</th>
+                <td>{{ receipt.created_at }}</td>
+            </tr>
+            {% if receipt.description %}
+            <tr>
+                <th>Description:</th>
+                <td>{{ receipt.description }}</td>
+            </tr>
+            {% endif %}
+        </table>
+    </div>
+    
+    <div class="detail-section">
+        <h3>Financial Details</h3>
+        <table class="details-table financial">
+            <tr>
+                <th>Base Amount:</th>
+                <td>{{ receipt.amount }} {{ receipt.currency }}</td>
+            </tr>
+            <tr>
+                <th>VAT Amount:</th>
+                <td>{{ receipt.vat_amount }} {{ receipt.currency }}</td>
+            </tr>
+            <tr class="total-row">
+                <th>Total Amount:</th>
+                <td><strong>{{ receipt.total_amount }} {{ receipt.currency }}</strong></td>
+            </tr>
+        </table>
+    </div>
+    
+    <div class="actions">
+        <a href="/" class="btn btn-secondary">← Back to Home</a>
+        <a href="/search" class="btn btn-secondary">Search More</a>
+        <a href="/create" class="btn btn-primary">Create Another</a>
+    </div>
+</div>
+{% endblock %}

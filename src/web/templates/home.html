@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Recent Receipts{% endblock %}
+
+{% block content %}
+<h2>Recent Receipts</h2>
+
+{% if receipts %}
+<table class="receipts-table">
+    <thead>
+        <tr>
+            <th>Serial Number</th>
+            <th>Payer</th>
+            <th>Payee</th>
+            <th>Amount</th>
+            <th>Total (with VAT)</th>
+            <th>Date</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for receipt in receipts %}
+        <tr>
+            <td><strong>{{ receipt.serial_number }}</strong></td>
+            <td>{{ receipt.payer_name }}</td>
+            <td>{{ receipt.payee_name }}</td>
+            <td>{{ receipt.amount }} {{ receipt.currency }}</td>
+            <td>{{ receipt.total_amount }} {{ receipt.currency }}</td>
+            <td>{{ receipt.created_at[:10] }}</td>
+            <td>
+                <a href="/receipt/{{ receipt.id }}" class="btn btn-sm">View Details</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<div class="pagination">
+    <p>Showing {{ receipts|length }} receipt(s)</p>
+    {% if receipts|length >= limit %}
+    <p><a href="/?limit={{ limit + 10 }}">Show more</a></p>
+    {% endif %}
+</div>
+{% else %}
+<div class="empty-state">
+    <p>No receipts found.</p>
+    <a href="/create" class="btn">Create Your First Receipt</a>
+</div>
+{% endif %}
+{% endblock %}

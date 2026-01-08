@@ -12,7 +12,9 @@ src/mcp/
 └── error_mapper.py       # ErrorMapper class (55 lines)
 
 mcp_server.py             # Main entry point (65 lines)
-test_mcp_examples.py      # Usage examples
+
+scripts/
+└── test_mcp_examples.py  # Usage examples
 
 tests/
 ├── test_mcp_server.py         # 11 integration tests
@@ -52,7 +54,7 @@ tests/
 python mcp_server.py
 
 # View example requests
-python test_mcp_examples.py
+python scripts/test_mcp_examples.py
 
 # Run all tests
 pytest
@@ -122,7 +124,7 @@ echo $json | python mcp_server.py
 pytest                              # Run all tests
 pytest tests/test_mcp_*.py -v      # Run MCP tests only
 python mcp_server.py                # Start MCP server
-python test_mcp_examples.py         # View examples
+python scripts/test_mcp_examples.py # View examples
 
 # Verification
 python -c "from src.mcp import *"   # Test imports
